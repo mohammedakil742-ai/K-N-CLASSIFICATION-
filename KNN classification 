@@ -1,0 +1,85 @@
+# -------------------------------
+# KNN Classification Example
+# -------------------------------
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.preprocessing import StandardScaler
+from sklearn.model_selection import train_test_split
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.metrics import accuracy_score, confusion_matrix, ConfusionMatrixDisplay
+
+# 1. Load and prepare dataset
+iris = load_iris()
+X = iris.data[:, :2]   # Use only 2 features for visualization
+y = iris.target
+
+# Normalize features
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)
+
+# Split data
+X_train, X_test, y_train, y_test = train_test_split(
+    X_scaled, y, test_size=0.2, random_state=42
+)
+
+# 2. Train KNN with different K values
+accuracies = []
+k_values = range(1, 21)
+
+for k in k_values:
+    knn = KNeighborsClassifier(n_neighbors=k)
+    knn.fit(X_train, y_train)
+    pred = knn.predict(X_test)
+    accuracies.append(accuracy_score(y_test, pred))
+
+# Plot accuracy vs K
+plt.figure(figsize=(7,4))
+plt.plot(k_values, accuracies, marker='o')
+plt.title("Accuracy vs K")
+plt.xlabel("K")
+plt.ylabel("Accuracy")
+plt.grid(True)
+plt.show()
+
+# Choose best K
+best_k = k_values[np.argmax(accuracies)]
+print("Best K:", best_k)
+
+# Train final model
+knn = KNeighborsClassifier(n_neighbors=best_k)
+knn.fit(X_train, y_train)
+
+# Predictions
+y_pred = knn.predict(X_test)
+
+# 3. Evaluate: Accuracy + Confusion Matrix
+print("Accuracy:", accuracy_score(y_test, y_pred))
+
+cm = confusion_matrix(y_test, y_pred)
+disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=iris.target_names)
+disp.plot(cmap="Blues")
+plt.title("Confusion Matrix")
+plt.show()
+
+# 4. Visualize decision boundaries
+# Create mesh grid
+h = 0.02
+x_min, x_max = X_scaled[:, 0].min() - 1, X_scaled[:, 0].max() + 1
+y_min, y_max = X_scaled[:, 1].min() - 1, X_scaled[:, 1].max() + 1
+xx, yy = np.meshgrid(np.arange(x_min, x_max, h),
+                     np.arange(y_min, y_max, h))
+
+Z = knn.predict(np.c_[xx.ravel(), yy.ravel()])
+Z = Z.reshape(xx.shape)
+
+# Plot decision boundary
+plt.figure(figsize=(7,5))
+plt.contourf(xx, yy, Z, alpha=0.3, cmap="viridis")
+plt.scatter(X_scaled[:, 0], X_scaled[:, 1], c=y, cmap="viridis", edgecolor="k")
+plt.title("KNN Decision Boundary (Best K = {})".format(best_k))
+plt.xlabel("Feature 1 (scaled)")
+plt.ylabel("Feature 2 (scaled)")
+plt.show()
